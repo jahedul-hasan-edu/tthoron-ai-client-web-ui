@@ -18,13 +18,15 @@ export class ApiError extends Error {
 }
 
 const KEY = 'tthoron.tokens'
-let tokens: Tokens | null = (() => {
+/** The tokens every tab shares; null when signed out or storage is unavailable. */
+function stored(): Tokens | null {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? 'null')
   } catch {
     return null
   }
-})()
+}
+let tokens = stored()
 const listeners = new Set<(signedIn: boolean) => void>()
 
 export function setTokens(t: Tokens | null) {
@@ -37,6 +39,12 @@ export function setTokens(t: Tokens | null) {
   }
   listeners.forEach((l) => l(!!t))
 }
+// Another tab signed in, signed out or renewed the session. key is null when storage was cleared.
+addEventListener('storage', (e) => {
+  if (e.key !== KEY && e.key !== null) return
+  tokens = stored()
+  listeners.forEach((l) => l(!!tokens))
+})
 export const isSignedIn = () => !!tokens
 export function onAuthChange(fn: (signedIn: boolean) => void) {
   listeners.add(fn)
@@ -58,41 +66,55 @@ export function deviceId(): string {
   }
 }
 
-// Single-flight refresh: concurrent 401s share one rotation (a second use would trip reuse detection).
+// Each refresh token works once, so concurrent 401s share one renewal: within a tab through this promise,
+// across tabs through a browser lock. The server's 10 s grace period covers what that misses (plain http has no locks).
 let refreshing: Promise<boolean> | null = null
-async function refresh(): Promise<boolean> {
-  if (!tokens) return false
-  refreshing ??= (async () => {
-    try {
-      const r = await fetch(`${BASE}/v1/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: tokens!.refresh_token }),
-      })
-      if (!r.ok) {
-        setTokens(null)
-        return false
-      }
-      setTokens(await r.json())
-      return true
-    } finally {
-      setTimeout(() => (refreshing = null), 0)
-    }
-  })()
+function refresh(): Promise<boolean> {
+  refreshing ??= (navigator.locks ? navigator.locks.request('tthoron.refresh', renew) : renew()).finally(() => (refreshing = null))
   return refreshing
+}
+
+/** True with new tokens, false when the session is over. Throws, keeping the session, when the server can't be reached. */
+async function renew(): Promise<boolean> {
+  const old = tokens
+  if (!old) return false
+  const adopt = () => {
+    const t = stored()
+    if (!t || t.refresh_token === old.refresh_token) return false
+    tokens = t // another tab renewed it first
+    return true
+  }
+  if (adopt()) return true
+  const send = () =>
+    fetch(`${BASE}/v1/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: old.refresh_token }),
+      signal: AbortSignal.timeout(8000), // so that the retry still falls in the server's grace period
+    })
+  const r = await send().catch(send).catch(() => null)
+  if (r?.ok) {
+    const t: Tokens = await r.json()
+    if (tokens?.refresh_token !== old.refresh_token) return !!tokens // signed out, or in again, meanwhile
+    setTokens(t)
+    return true
+  }
+  if (r?.status !== 401) throw new ApiError(r?.status ?? 0, { title: "Can't reach the server. Check your connection and try again.", code: 'network' })
+  if (adopt()) return true
+  if (tokens?.refresh_token === old.refresh_token) setTokens(null)
+  return false
 }
 
 async function raw(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-  if (tokens) headers.set('Authorization', `Bearer ${tokens.access_token}`)
+  const sent = tokens?.access_token
+  if (sent) headers.set('Authorization', `Bearer ${sent}`)
   headers.set('X-Device-Id', deviceId())
   const r = await fetch(`${BASE}${path}`, { ...init, headers })
-  if (r.status === 401 && retry && tokens) {
-    const body = await r.clone().json().catch(() => ({}))
-    if (body.code === 'auth.expired' && (await refresh())) return raw(path, init, false)
-    if (body.code !== 'auth.expired') setTokens(null)
-  }
+  // Any 401 is worth one renewal: the refresh token outlives the access token and the key that signed it.
+  // Tokens that changed while this request was on its way are already renewed.
+  if (r.status === 401 && retry && sent && tokens && (tokens.access_token !== sent || (await refresh()))) return raw(path, init, false)
   return r
 }
 
