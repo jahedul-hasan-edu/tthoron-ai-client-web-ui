@@ -21,3 +21,6 @@ export function setTheme(t: Theme) {
     /* storage unavailable: lasts for this visit */
   }
 }
+
+/** What the person sees right now, whichever way it was chosen. */
+export const isDark = () => getTheme() === 'dark' || (getTheme() === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)

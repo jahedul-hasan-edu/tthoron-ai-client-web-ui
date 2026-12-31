@@ -185,7 +185,16 @@ export type Entitlements = {
   max_input_tokens: number
   topup_unlock: boolean
 }
-export type Me = { id: string; display_name: string; email: string | null; phone: string | null; locale: string; entitlements: Entitlements }
+export type Me = {
+  id: string
+  display_name: string
+  email: string | null
+  phone: string | null
+  has_password: boolean
+  linked_accounts: ('google' | 'facebook')[]
+  locale: string
+  entitlements: Entitlements
+}
 export type Model = {
   id: string
   provider_id: string
