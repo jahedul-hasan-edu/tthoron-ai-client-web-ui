@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, api, patch, type Conversation, type Me } from './api'
+import Security from './Security'
 import { signOut, useSession } from './session'
 import { getTheme, setTheme, type Theme } from './theme'
 import { IconButton, Modal } from './ui'
 
-const TABS = ['General', 'Archived chats', 'Privacy'] as const
+const TABS = ['General', 'Sign-in', 'Archived chats', 'Privacy'] as const
 
 export default function Settings({ onClose, onRestored }: { onClose: () => void; onRestored: () => void }) {
+  const { me } = useSession()
   const [tab, setTab] = useState<(typeof TABS)[number]>('General')
   return (
     <Modal label="Settings" className="settings" onClose={onClose}>
@@ -17,6 +19,7 @@ export default function Settings({ onClose, onRestored }: { onClose: () => void;
         </nav>
         <div className="settings-pane">
           {tab === 'General' && <General />}
+          {tab === 'Sign-in' && me && <Security me={me} />}
           {tab === 'Archived chats' && <Archived onRestored={onRestored} />}
           {tab === 'Privacy' && <p className="muted">Your chats are never used to train models. Prompts never appear in our logs.</p>}
         </div>
@@ -40,7 +43,7 @@ function General() {
       </div>
       {me && <Profile me={me} />}
       <div className="set-row">
-        <span>Signed in as<small>{me?.email ?? me?.phone}</small></span>
+        <span>Signed in as<small>{me?.email ?? me?.phone ?? me?.display_name}</small></span>
         <button className="btn" onClick={() => void signOut().catch(() => {})}>Sign out</button>
       </div>
     </>

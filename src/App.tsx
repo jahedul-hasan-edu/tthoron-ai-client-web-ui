@@ -6,7 +6,7 @@ import { Shell, TopBar } from './ui'
 import Sidebar, { type ChatChange } from './Sidebar'
 import Search from './Search'
 import Settings from './Settings'
-import SignIn from './pages/SignIn'
+import { Forgot, SignIn, SignInCode, SignUp } from './pages/Auth'
 import Chat from './pages/Chat'
 import Wallet from './pages/Wallet'
 import Plans from './pages/Plans'
@@ -17,6 +17,9 @@ export default function App() {
     <SessionProvider>
       <Routes>
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/signin/code" element={<SignInCode />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/forgot" element={<Forgot />} />
         <Route path="/*" element={<Protected />} />
       </Routes>
     </SessionProvider>

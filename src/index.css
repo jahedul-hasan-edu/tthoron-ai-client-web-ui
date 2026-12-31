@@ -242,6 +242,19 @@ table.ledger tr:first-child td { border-top: 0; }
 .auth-in { width: 100%; max-width: 360px; display: grid; gap: 18px; }
 .auth-head { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .auth .btn, .auth .input { min-height: 50px; }
+.auth-form { display: grid; gap: 14px; }
+.auth-links { justify-content: space-between; flex-wrap: wrap; }
+.auth-foot { text-align: center; font-size: 15px; color: var(--muted); }
+.link { color: var(--ink); font-size: 15px; line-height: 24px; text-decoration: underline; text-underline-offset: 3px; }
+.password { position: relative; }
+.password .input { padding-right: 68px; }
+.password button { position: absolute; inset: 0 0 0 auto; padding: 0 14px; border-radius: 12px; font-size: 14px; color: var(--muted); }
+.or { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.google-btn { min-height: 44px; display: grid; justify-items: center; color-scheme: light; } /* light: a dark page would put a white box behind Google's frame */
+.auth .facebook-btn { min-height: 44px; gap: 10px; background: #1877f2; color: #fff; border-color: transparent; }
+.auth .facebook-btn:hover:not(:disabled) { background: #1467d3; }
+.set-form { max-width: 360px; padding-top: 12px; }
 .otp { letter-spacing: 10px; font: 500 24px/30px var(--mono); text-align: center; }
 
 @media (max-width: 860px) {
