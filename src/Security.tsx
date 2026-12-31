@@ -117,7 +117,7 @@ function Unlink({ provider, onDone }: { provider: Provider; onDone: () => Promis
   return (
     <>
       <h2>Remove {name}?</h2>
-      <p className="muted">You won't be able to sign in with {name} any more, and your other devices will be signed out.</p>
+      <p className="muted">Your other devices will be signed out. To connect {name} again later, sign in with it using the same email address.</p>
       <Problem error={error} />
       <button type="button" className="btn primary block" disabled={busy} onClick={() => void run(() => api(`/v1/me/linked-accounts/${provider}`, { method: 'DELETE' }).then(onDone))}>
         Remove {name}

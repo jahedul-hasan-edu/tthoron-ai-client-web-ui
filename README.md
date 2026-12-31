@@ -21,6 +21,13 @@ Copy-Item .env.example .env
 
 Add the app's address to the backend's `app.web_origins`.
 
+### Google and Facebook sign-in
+
+Nothing to set here: a button appears once the backend has its keys (`auth.google_client_ids`, `auth.facebook_app_id`). Register this app's address with each provider:
+
+- Google Cloud console, **Authorized JavaScript origins**: the site's address. For local use, both `http://localhost` and `http://localhost:1001`.
+- Meta app, **Facebook Login > Settings**: turn on **Login with the JavaScript SDK** and add the site to **Allowed Domains for the JavaScript SDK**. The site must use https.
+
 ## Run
 
 ```powershell
