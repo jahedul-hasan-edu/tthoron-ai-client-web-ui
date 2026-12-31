@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { post, api, type Me } from './api'
+import { api, post, type Me } from './api'
 import { PROVIDER, isPhone, shown, signInWith, useAuthOptions, useCode, useSubmit, type Channel, type Provider, type To } from './auth'
 import { CodeForm, PasswordInput, Problem, SendForm } from './authui'
 import { useSession } from './session'
@@ -22,7 +22,8 @@ export default function Security({ me }: { me: Me }) {
     setView(null)
   }
   const phones = channels.filter(isPhone)
-  const contact: To | null = me.email ? { channel: 'email', destination: me.email } : me.phone && phones[0] ? { channel: phones[0], destination: me.phone } : null
+  const contact: To | null = me.email && channels.includes('email') ? { channel: 'email', destination: me.email }
+    : me.phone && phones[0] ? { channel: phones[0], destination: me.phone } : null
 
   if (view) {
     return (

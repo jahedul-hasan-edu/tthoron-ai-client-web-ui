@@ -136,7 +136,7 @@ let onGoogle: (token: string) => void = () => {}
 
 /** Draws Google's own button (its rules don't allow another one) in el. Resolves once it's there. */
 export async function drawGoogle(el: HTMLElement, clientID: string, dark: boolean, onToken: (token: string) => void) {
-  googleLoad ??= (window.google ? Promise.resolve() : addScript('https://accounts.google.com/gsi/client')).then(() => {
+  googleLoad ??= (window.google ? Promise.resolve() : addScript('https://accounts.google.com/gsi/client?hl=en')).then(() => {
     const id = window.google!.accounts.id
     id.initialize({ client_id: clientID, callback: (r) => onGoogle(r.credential) }) // once per page load
     return id
@@ -148,7 +148,7 @@ export async function drawGoogle(el: HTMLElement, clientID: string, dark: boolea
   if (!el.isConnected) return
   onGoogle = onToken
   el.replaceChildren()
-  id.renderButton(el, { theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(400, el.clientWidth) })
+  id.renderButton(el, { theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'en', width: Math.min(400, el.clientWidth) })
 }
 
 let facebookLoad: Promise<void> | null = null
